@@ -1,4 +1,4 @@
-import { getString } from "../utils/locale";
+import { getLocaleID } from "../utils/locale";
 import { getPref, setPref } from "../utils/prefs";
 
 interface SearchResult {
@@ -30,56 +30,27 @@ function splitName(fullName: string): { firstName: string; lastName: string } {
 
 export class MetadataSearchPlugin {
   static registerRightClickMenuItem() {
-    // This API is deprecated and will be removed from zotero-plugin-toolkit 6 mos after Zotero 8 is
-    // released: windingwind.github.io/zotero-plugin-toolkit/reference/Class.MenuManager.html
-    // The replacement Zotero.MenuManager.registerMenu isn't available on Zotero 7.
-    // TODO: check Zotero version at runtime and use the new API when available.
-    // TODO: also remove menuitem-label-ztoolkit from locale file.
-    ztoolkit.Menu.register("item", {
-      tag: "menuitem",
-      id: "zotero-metadata-search-plugin-rightclick-menuitem",
-      label: getString("menuitem-label-ztoolkit"),
-      commandListener: (ev) => {
-        const itemID: number = Number(
-          // @ts-expect-error - composedTarget is not typed
-          ev.composedTarget?.parentNode?.attributes.getNamedItem("itemID")
-            ?.value,
-        );
-        this.showMetadataSearchDialog(itemID);
-      },
-      onShowing: (elem, ev) => {
-        const regularItemsSelected =
-          Zotero.getMainWindow()
-            .ZoteroPane.getSelectedItems()
-            .filter((item) => item.isRegularItem()).length > 0;
-        elem.disabled = !regularItemsSelected;
-      },
-    });
-
-    /*
-    const darkIcon = `chrome://${addon.data.config.addonRef}/content/icons/favicon-dark@0.5x.png`;
-    // @ts-expect-error - MenuManager is not typed
-    Zotero.MenuManager.registerMenu({
+    // Zotero unregisters the menu automatically when the plugin shuts down.
+    const menuID = Zotero.MenuManager.registerMenu({
       menuID: `${addon.data.config.addonRef}-rightclick-menuitem`,
       pluginID: addon.data.config.addonID,
       target: "main/library/item",
       menus: [
         {
           menuType: "menuitem",
-          l10nID: `${addon.data.config.addonRef}-menuitem-label`,
-          icon: icon,
-          darkIcon: darkIcon,
-          onCommand: (event: any, context: any) => {
-            this.showMetadataSearchDialog(context.items[0]?.id);
+          l10nID: getLocaleID("menuitem-label"),
+          onCommand: (event, context) => {
+            this.showMetadataSearchDialog(context.items?.[0]?.id);
           },
-          onShowing: (event: any, context: any) => {
-            context.setEnabled(context.items[0]?.isRegularItem());
-            return true;
+          onShowing: (event, context) => {
+            context.setEnabled(context.items?.[0]?.isRegularItem() ?? false);
           },
         },
       ],
     });
-    */
+    if (!menuID) {
+      throw new Error("Failed to register right-click menu item");
+    }
   }
 
   private static titleSimilarity(title1: string, title2: string): number {

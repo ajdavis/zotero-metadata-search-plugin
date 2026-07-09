@@ -11,6 +11,8 @@ async function onStartup() {
 
   initLocale();
 
+  MetadataSearchPlugin.registerRightClickMenuItem();
+
   await Promise.all(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );
@@ -26,7 +28,6 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   win.MozXULElement.insertFTLIfNeeded(
     `${addon.data.config.addonRef}-addon.ftl`,
   );
-  MetadataSearchPlugin.registerRightClickMenuItem();
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
